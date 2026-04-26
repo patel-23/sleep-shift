@@ -50,8 +50,10 @@ function hoursToHHMM(h: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+/** Maximum phase shift per hour of light exposure in the PRC model (hours/hour) */
+const PRC_AMPLITUDE = 0.5;
+
 function prcShift(ct: number, duration: number): number {
-  const A = 0.5;
   const ctN = ((ct % 24) + 24) % 24;
   if (ctN >= 22 || ctN < 6) {
     const ctAdj = ctN >= 22 ? ctN : ctN + 24;
