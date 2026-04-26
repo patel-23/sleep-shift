@@ -33,7 +33,7 @@ export class AviationstackProvider implements FlightProvider {
   async lookup(flightNumber: string, date: string): Promise<FlightInfo | null> {
     try {
       const response = await fetch(
-        `http://api.aviationstack.com/v1/flights?access_key=${this.apiKey}&flight_iata=${flightNumber}&flight_date=${date}`
+        `https://api.aviationstack.com/v1/flights?access_key=${this.apiKey}&flight_iata=${flightNumber}&flight_date=${date}`
       );
       const data: AviationstackResponse = await response.json();
       if (!data.data || data.data.length === 0) return null;

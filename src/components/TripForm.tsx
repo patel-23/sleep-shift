@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { DateTime } from 'luxon';
 import { searchAirports, getAirport, Airport } from '@/lib/airports';
 import { FlightInfo } from '@/lib/flight';
 import { createClient } from '@/lib/supabase-browser';
@@ -105,6 +106,8 @@ export default function TripForm() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  const [step2Error, setStep2Error] = useState('');
+
   const [form, setForm] = useState<FormData>({
     flightNumber: '',
     flightDate: '',
@@ -155,15 +158,14 @@ export default function TripForm() {
     setLookupLoading(false);
   };
 
-  // Convert a local datetime string to UTC ISO string given origin IATA
+  // Convert a naive local datetime string (YYYY-MM-DDTHH:MM) to UTC ISO string
+  // using the IANA timezone of the given airport
   const toUtcIso = (localDatetime: string, iata: string): string => {
     const ap = getAirport(iata);
-    if (!ap) return new Date(localDatetime).toISOString();
-    // Use Intl to figure out UTC from local
-    // We'll parse the datetime as UTC and then adjust
-    const d = new Date(localDatetime);
-    if (isNaN(d.getTime())) return new Date().toISOString();
-    return d.toISOString();
+    const tz = ap?.tz ?? 'UTC';
+    const dt = DateTime.fromISO(localDatetime, { zone: tz });
+    if (!dt.isValid) return DateTime.now().toUTC().toISO() ?? new Date().toISOString();
+    return dt.toUTC().toISO() ?? new Date().toISOString();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -343,6 +345,11 @@ export default function TripForm() {
               />
             </div>
           </div>
+          {step2Error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
+              {step2Error}
+            </div>
+          )}
           <div className="flex gap-3">
             <button
               type="button"
@@ -355,9 +362,10 @@ export default function TripForm() {
               type="button"
               onClick={() => {
                 if (!form.originIata || !form.destIata || !form.departureLocal || !form.arrivalLocal) {
-                  alert('Please fill in all flight details');
+                  setStep2Error('Please fill in all flight details including airports and times.');
                   return;
                 }
+                setStep2Error('');
                 setStep(3);
               }}
               className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
